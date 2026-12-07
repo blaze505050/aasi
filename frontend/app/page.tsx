@@ -102,6 +102,7 @@ import AirworthinessDossierStudio from "../components/AirworthinessDossierStudio
 import SovereignGatewayStudio from "../components/SovereignGatewayStudio";
 import SafCarbonTwinStudio from "../components/SafCarbonTwinStudio";
 import TurbofanFleetRulStudio from "../components/TurbofanFleetRulStudio";
+import EpochNavigatorHub from "../components/EpochNavigatorHub";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
 
@@ -156,6 +157,8 @@ export default function AASIApp() {
   const [gatewayStudioOpen, setGatewayStudioOpen] = useState(false);
   const [safStudioOpen, setSafStudioOpen] = useState(false);
   const [fleetRulStudioOpen, setFleetRulStudioOpen] = useState(false);
+  const [epochHubOpen, setEpochHubOpen] = useState(false);
+  const [copilotExternalPrompt, setCopilotExternalPrompt] = useState<string | null>(null);
   const [telemetryOpen, setTelemetryOpen] = useState(false);
   const [subdomainBenchmarkOpen, setSubdomainBenchmarkOpen] = useState(false);
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
@@ -175,6 +178,52 @@ export default function AASIApp() {
       document.documentElement.setAttribute("data-theme", "light");
     }
   }, []);
+
+  const handleLaunchStageFromHub = (stageNumber: number) => {
+    switch (stageNumber) {
+      case 1: setActiveNavMode("VIRTUAL_WIND_TUNNEL"); break;
+      case 2: setTransonicStudioOpen(true); break;
+      case 3: setTurbulenceStudioOpen(true); break;
+      case 4: setEgnnStudioOpen(true); break;
+      case 5: setConformalStudioOpen(true); break;
+      case 6: setHypersonicStudioOpen(true); break;
+      case 7: setFlutterStudioOpen(true); break;
+      case 8: setDiffusionStudioOpen(true); break;
+      case 9: setAfcStudioOpen(true); break;
+      case 10: setAsmeStudioOpen(true); break;
+      case 11: setOrbitalStudioOpen(true); break;
+      case 12: setSpadexStudioOpen(true); break;
+      case 13: setNetraStudioOpen(true); break;
+      case 14: setLyapunovStudioOpen(true); break;
+      case 15: setCatfmStudioOpen(true); break;
+      case 16: setDiscoveryStudioOpen(true); break;
+      case 17: setRdeStudioOpen(true); break;
+      case 18: setCertifiedCodeStudioOpen(true); break;
+      case 19: setHilStudioOpen(true); break;
+      case 20: setPublicationStudioOpen(true); break;
+      case 21: setCislunarStudioOpen(true); break;
+      case 22: setEdlStudioOpen(true); break;
+      case 23: setMhdStudioOpen(true); break;
+      case 24: setSsaStudioOpen(true); break;
+      case 25: setQkdStudioOpen(true); break;
+      case 26: setSwarmStudioOpen(true); break;
+      case 27: setInterceptorStudioOpen(true); break;
+      case 28: setRcsStudioOpen(true); break;
+      case 29: setPqcStudioOpen(true); break;
+      case 30: setRefuelingStudioOpen(true); break;
+      case 31: setMdoStudioOpen(true); break;
+      case 32: setMeltpoolStudioOpen(true); break;
+      case 33: setNdtStudioOpen(true); break;
+      case 34: setCompositeStudioOpen(true); break;
+      case 35: setDigitalThreadStudioOpen(true); break;
+      case 36: setInsuranceStudioOpen(true); break;
+      case 37: setAirworthinessStudioOpen(true); break;
+      case 38: setGatewayStudioOpen(true); break;
+      case 39: setSafStudioOpen(true); break;
+      case 40: setFleetRulStudioOpen(true); break;
+      default: break;
+    }
+  };
 
   const handleToggleTheme = () => {
     const next = theme === "light" ? "dark" : "light";
@@ -299,6 +348,24 @@ export default function AASIApp() {
       badge: "EXP 3",
       icon: <Zap size={16} />,
       action: () => setActiveNavMode("INVESTIGATION"),
+    },
+    {
+      id: "cmd-ai-copilot",
+      category: "Actions",
+      title: "Open AASI Aerospace Reasoning AI Copilot",
+      description: "Ask physics questions, get step-by-step reasoning, and dispatch platform actions across all 50 stages.",
+      badge: "Aerospace AI",
+      icon: <Brain size={16} />,
+      action: () => setChatOpen(true),
+    },
+    {
+      id: "cmd-ws-epoch-hub",
+      category: "Workspaces",
+      title: "Launch 50-Stage Evolutionary Master Hub & Architecture Matrix (Epochs I–X)",
+      description: "Interactive 50-stage matrix, domain filtering, first-principles physics formulas, and 1-click studio launcher.",
+      badge: "50 Stages",
+      icon: <Sparkles size={16} />,
+      action: () => setEpochHubOpen(true),
     },
     {
       id: "cmd-ws-transonic",
@@ -917,6 +984,23 @@ export default function AASIApp() {
 
           {/* Right: Tools Dropdown, Command Palette, Analysis Console, Clearance */}
           <div style={{ display: "flex", alignItems: "center", gap: "8px", position: "relative" }}>
+            {/* 50-Stage Master Hub Trigger */}
+            <button
+              onClick={() => setEpochHubOpen(true)}
+              className="flight-action-btn"
+              style={{
+                borderColor: "rgba(99, 102, 241, 0.4)",
+                background: "rgba(99, 102, 241, 0.12)",
+                color: "#6366f1",
+                fontWeight: 600,
+              }}
+              title="Explore All 50 Evolutionary Aerospace Stages (Epochs I–X Architecture Matrix)"
+            >
+              <Sparkles size={12} color="#6366f1" />
+              <span className="flight-tool-label">50-Stage Master Hub</span>
+              <span style={{ fontSize: "0.58rem", background: "#6366f1", color: "#fff", padding: "1px 5px", borderRadius: "3px", fontWeight: 700 }}>50 STAGES</span>
+            </button>
+
             {/* Quick Tools Dropdown */}
             <div style={{ position: "relative" }}>
               <button
@@ -940,7 +1024,7 @@ export default function AASIApp() {
                     position: "absolute",
                     top: "calc(100% + 8px)",
                     right: 0,
-                    width: "260px",
+                    width: "280px",
                     background: "var(--bg-card, #ffffff)",
                     border: "1px solid var(--border-color, #e2e8f0)",
                     borderRadius: "10px",
@@ -952,6 +1036,35 @@ export default function AASIApp() {
                     gap: "2px",
                   }}
                 >
+                  <button
+                    onClick={() => {
+                      setEpochHubOpen(true);
+                      setToolsMenuOpen(false);
+                    }}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "10px",
+                      padding: "8px 12px",
+                      borderRadius: "6px",
+                      background: "rgba(99, 102, 241, 0.12)",
+                      border: "1px solid rgba(99, 102, 241, 0.4)",
+                      color: "var(--text-primary, #0f172a)",
+                      fontSize: "0.78rem",
+                      cursor: "pointer",
+                      textAlign: "left",
+                      marginBottom: "4px",
+                    }}
+                  >
+                    <Sparkles size={14} color="#6366f1" />
+                    <div>
+                      <div style={{ fontWeight: 700, display: "flex", alignItems: "center", gap: "6px" }}>
+                        <span>50-Stage Master Matrix</span>
+                        <span style={{ fontSize: "0.6rem", background: "#6366f1", color: "#fff", padding: "1px 4px", borderRadius: "3px" }}>EPOCHS I–X</span>
+                      </div>
+                      <div style={{ fontSize: "0.66rem", color: "var(--text-secondary, #64748b)" }}>All 50 Evolutionary Aerospace Studios</div>
+                    </div>
+                  </button>
                   <button
                     onClick={() => {
                       setTransonicStudioOpen(true);
@@ -2308,14 +2421,21 @@ export default function AASIApp() {
               </span>
             </button>
 
-            {/* Analysis Console Trigger */}
+            {/* Analysis Console & AI Copilot Trigger */}
             <button
               onClick={() => setChatOpen(true)}
               className="flight-action-btn"
-              title="Open Aerodynamic Analysis Console"
+              title="Open AASI Aerospace Reasoning AI Copilot"
+              style={{
+                borderColor: "rgba(99, 102, 241, 0.4)",
+                background: "rgba(99, 102, 241, 0.12)",
+                color: "#6366f1",
+                fontWeight: 600,
+              }}
             >
-              <Terminal size={12} color="#38bdf8" />
-              <span className="flight-tool-label">Console</span>
+              <Brain size={12} color="#6366f1" />
+              <span className="flight-tool-label">AI Copilot</span>
+              <span style={{ fontSize: "0.58rem", background: "#10b981", color: "#fff", padding: "1px 4px", borderRadius: "3px", fontWeight: 700 }}>AI</span>
             </button>
 
             {/* User Clearance Badge */}
@@ -2445,12 +2565,60 @@ export default function AASIApp() {
         commands={commands}
       />
 
-      {/* ─── Floating Chat Assistant ─── */}
+      {/* ─── Floating Chat Assistant & Aerospace Reasoning Copilot ─── */}
       <ChatPanel
         isOpen={chatOpen}
         onClose={() => setChatOpen(false)}
+        activeNavMode={activeNavMode}
+        externalPrompt={copilotExternalPrompt}
+        onClearExternalPrompt={() => setCopilotExternalPrompt(null)}
+        onLaunchStage={handleLaunchStageFromHub}
+        onNavigateMode={(mode) => setActiveNavMode(mode)}
+        onOpenEpochHub={() => setEpochHubOpen(true)}
+        onOpenCommandPalette={() => setCommandPaletteOpen(true)}
         apiBase={API_BASE}
       />
+
+      {/* ─── Persistent Floating AI Copilot Trigger ─── */}
+      {!chatOpen && (
+        <button
+          onClick={() => setChatOpen(true)}
+          style={{
+            position: "fixed",
+            bottom: "22px",
+            right: "22px",
+            height: "44px",
+            padding: "0 18px",
+            borderRadius: "22px",
+            background: "linear-gradient(135deg, #4f46e5, #0284c7)",
+            color: "#ffffff",
+            border: "1px solid rgba(255, 255, 255, 0.3)",
+            boxShadow: "0 6px 20px rgba(79, 70, 229, 0.35)",
+            zIndex: 999,
+            display: "flex",
+            alignItems: "center",
+            gap: "9px",
+            cursor: "pointer",
+            fontWeight: 700,
+            fontSize: "0.82rem",
+            transition: "transform 0.18s ease, box-shadow 0.18s ease",
+          }}
+          title="Open AASI Aerospace Reasoning AI Copilot"
+        >
+          <Brain size={16} />
+          <span>Aerospace AI Copilot</span>
+          <span
+            style={{
+              fontSize: "0.62rem",
+              background: "rgba(255, 255, 255, 0.25)",
+              padding: "2px 6px",
+              borderRadius: "10px",
+            }}
+          >
+            50 Stages
+          </span>
+        </button>
+      )}
 
       {/* ─── User Authentication Modal ─── */}
       <AuthModal
@@ -2774,6 +2942,17 @@ export default function AASIApp() {
       <SubdomainBenchmarkModal
         isOpen={subdomainBenchmarkOpen}
         onClose={() => setSubdomainBenchmarkOpen(false)}
+      />
+
+      {/* ─── 50-Stage Master Hub & Architecture Matrix (Epochs I–X) ─── */}
+      <EpochNavigatorHub
+        isOpen={epochHubOpen}
+        onClose={() => setEpochHubOpen(false)}
+        onLaunchStage={handleLaunchStageFromHub}
+        onAskCopilot={(q) => {
+          setCopilotExternalPrompt(q);
+          setChatOpen(true);
+        }}
       />
     </div>
   );

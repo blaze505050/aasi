@@ -40,3 +40,4 @@ async def get_fleet_health_overview() -> Dict[str, Any]:
         return {"status": "success", "data": res}
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Fleet overview error: {str(e)}")
+

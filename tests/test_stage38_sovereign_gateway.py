@@ -118,3 +118,4 @@ def test_sovereign_gateway_api_endpoints():
     assert res_export.status_code == 200
     data_export = res_export.json()["data"]
     assert data_export["clearance_status"] == "EXPORT_APPROVED"
+

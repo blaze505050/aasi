@@ -272,3 +272,4 @@ class EnterpriseSovereignGatewayEngine:
 
 # Global singleton instance for in-memory gateway persistence
 SOVEREIGN_GATEWAY_INSTANCE = EnterpriseSovereignGatewayEngine()
+

@@ -173,3 +173,4 @@ def test_digital_thread_api_endpoints():
     )
     assert res_cert.status_code == 200
     assert "cert_tracking_id" in res_cert.json()["data"]
+

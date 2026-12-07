@@ -236,3 +236,4 @@ INSURANCE_PRESETS: Dict[str, Dict[str, Any]] = {
         "has_autonomous_avoidance": True,
     },
 }
+

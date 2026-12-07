@@ -60,3 +60,4 @@ async def request_export_clearance(req: ExportClearanceRequest) -> Dict[str, Any
         return {"status": "success", "data": res}
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Export clearance error: {str(e)}")
+

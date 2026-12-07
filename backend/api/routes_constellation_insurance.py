@@ -66,3 +66,4 @@ def calculate_conjunction_risk(request: ConjunctionRiskRequest) -> Dict[str, Any
 def get_insurance_presets() -> Dict[str, Any]:
     """Returns standard constellation underwriting presets."""
     return {"status": "success", "data": {"presets": INSURANCE_PRESETS}}
+

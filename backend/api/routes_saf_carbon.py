@@ -54,3 +54,4 @@ async def simulate_flight_mission(req: MissionAssessmentRequest) -> Dict[str, An
         return {"status": "success", "data": res}
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"CORSIA mission simulation error: {str(e)}")
+

@@ -130,3 +130,4 @@ def test_insurance_api_endpoints():
     )
     assert res_uw.status_code == 200
     assert "commercial_policy_pricing" in res_uw.json()["data"]
+

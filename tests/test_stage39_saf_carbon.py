@@ -109,3 +109,4 @@ def test_saf_carbon_api_endpoints():
     data_miss = res_miss.json()["data"]
     assert "corsia_cef_certificate_id" in data_miss
     assert data_miss["monetized_corsia_credit_usd"] > 0.0
+

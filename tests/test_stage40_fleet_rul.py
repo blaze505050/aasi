@@ -111,3 +111,4 @@ def test_fleet_rul_api_endpoints():
     d_fleet = res_fleet.json()["data"]
     assert d_fleet["total_engines_monitored"] == 12
     assert "fleet_mean_rul_cycles" in d_fleet
+

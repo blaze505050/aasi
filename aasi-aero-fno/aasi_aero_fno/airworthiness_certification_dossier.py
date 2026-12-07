@@ -473,3 +473,4 @@ class AirworthinessDossierEngine:
                 "chief_engineer_seal": f"DER-AERO-CRYPTO-{digest[:12].upper()}",
             },
         }
+

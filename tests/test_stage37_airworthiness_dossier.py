@@ -185,3 +185,4 @@ def test_airworthiness_api_endpoints():
     data_dossier = res_dossier.json()["data"]
     assert data_dossier["status"] == "APPROVED_FOR_CONFORMITY_INSPECTION"
     assert "certification_digest_sha256" in data_dossier
+

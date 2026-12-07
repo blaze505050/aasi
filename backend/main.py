@@ -154,6 +154,10 @@ class HealthResponse(BaseModel):
 class ChatRequest(BaseModel):
     """Schema for POST /api/chat request body."""
     message: str = Field(..., min_length=1, max_length=16384, description="User query or technical prompt")
+    website_context: Optional[Dict[str, Any]] = Field(
+        None,
+        description="Optional active UI workspace context (active_nav_mode, shipped_stages, total_stages)",
+    )
 
 
 class ToolCallInfo(BaseModel):
@@ -2470,7 +2474,13 @@ async def chat_completion(request: ChatRequest):
     logger.info("Received chat query: '%s...'", request.message[:80])
 
     try:
-        result = await default_agent.process_chat(request.message)
+        query_msg = request.message
+        if request.website_context:
+            ws = request.website_context.get("active_nav_mode", "SOVEREIGN_MISSION_CONTROL")
+            shipped = request.website_context.get("shipped_stages", 40)
+            total = request.website_context.get("total_stages", 50)
+            query_msg = f"{request.message}\n\n[UI Context: active_workspace={ws}, stages_shipped={shipped}/{total}]"
+        result = await default_agent.process_chat(query_msg)
         return ChatResponse(
             response=result["response"],
             model=result["model"],
