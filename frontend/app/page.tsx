@@ -58,7 +58,9 @@ import { AeroDbPanel } from "../components/AeroDbPanel";
 import { EpistemicRadarPanel } from "../components/EpistemicRadarPanel";
 import { SubdomainBenchmarkModal } from "../components/SubdomainBenchmarkModal";
 import { AasiPublicShowcase } from "../components/AasiPublicShowcase";
-import { VirtualWindTunnelStudio } from "../components/VirtualWindTunnelStudio";
+import { VirtualWindTunnelStudio, ActiveWingTelemetry } from "../components/VirtualWindTunnelStudio";
+import { PricingBillingModal } from "../components/PricingBillingModal";
+import { resolveApiBase } from "../lib/apiConfig";
 import { IsroNasaMissionStudio } from "../components/IsroNasaMissionStudio";
 import { AutonomousResearchCockpit } from "../components/AutonomousResearchCockpit";
 import { SovereignMissionControlDashboard } from "../components/SovereignMissionControlDashboard";
@@ -104,14 +106,13 @@ import SafCarbonTwinStudio from "../components/SafCarbonTwinStudio";
 import TurbofanFleetRulStudio from "../components/TurbofanFleetRulStudio";
 import EpochNavigatorHub from "../components/EpochNavigatorHub";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
-
 export default function AASIApp() {
+  const [API_BASE, setApiBase] = useState<string>("");
   const [chatOpen, setChatOpen] = useState(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
-  const [activeNavMode, setActiveNavMode] = useState<WorkspaceNavMode>("SOVEREIGN_MISSION_CONTROL");
+  const [activeNavMode, setActiveNavMode] = useState<WorkspaceNavMode>("VIRTUAL_WIND_TUNNEL");
   const [toolsMenuOpen, setToolsMenuOpen] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [auditModalOpen, setAuditModalOpen] = useState(false);
@@ -159,6 +160,9 @@ export default function AASIApp() {
   const [fleetRulStudioOpen, setFleetRulStudioOpen] = useState(false);
   const [epochHubOpen, setEpochHubOpen] = useState(false);
   const [copilotExternalPrompt, setCopilotExternalPrompt] = useState<string | null>(null);
+  const [pricingModalOpen, setPricingModalOpen] = useState(false);
+  const [activePlanId, setActivePlanId] = useState<string>("free");
+  const [activeWingTelemetry, setActiveWingTelemetry] = useState<ActiveWingTelemetry | null>(null);
   const [telemetryOpen, setTelemetryOpen] = useState(false);
   const [subdomainBenchmarkOpen, setSubdomainBenchmarkOpen] = useState(false);
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
@@ -236,20 +240,33 @@ export default function AASIApp() {
     }
   };
 
-  // Check stored auth session and URL deep-link mode on startup
+  // Resolve API base URL and check stored auth session on startup
   useEffect(() => {
+    const resolved = resolveApiBase();
+    setApiBase(resolved);
+
     try {
       const stored = localStorage.getItem("aasi_user");
       if (stored) {
         setAuthUser(JSON.parse(stored));
-      } else {
-        // Fallback default researcher profile
-        setAuthUser({
-          user_id: "USR-DEFAULT-01",
-          username: "researcher",
-          email: "researcher@aasi.aero",
-          role: "RESEARCHER",
-        });
+      }
+      const storedPlan = localStorage.getItem("aasi_active_plan");
+      if (storedPlan) {
+        setActivePlanId(storedPlan);
+      }
+
+      if (resolved) {
+        fetch(`${resolved}/api/datasets/safety-status`)
+          .then((res) => (res.ok ? res.json() : null))
+          .then((data) => {
+            if (data && data.metrics) {
+              setHardwareStatus({
+                protected: data.safe_operating_mode,
+                ram_free_gb: data.metrics.ram_free_gb,
+              });
+            }
+          })
+          .catch(() => {});
       }
 
       // Deep-linking via query parameter (e.g. ?mode=showcase, ?mode=windtunnel)
@@ -289,23 +306,6 @@ export default function AASIApp() {
     } catch {
       /* ignore */
     }
-  }, []);
-
-  // Check hardware safety status from backend API
-  useEffect(() => {
-    fetch(`${API_BASE}/api/datasets/safety-status`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data && data.metrics) {
-          setHardwareStatus({
-            protected: data.safe_operating_mode,
-            ram_free_gb: data.metrics.ram_free_gb,
-          });
-        }
-      })
-      .catch(() => {
-        /* fallback to safe mode */
-      });
   }, []);
 
   // Global Keyboard Shortcuts (Cmd+K / Ctrl+K)
@@ -925,24 +925,15 @@ export default function AASIApp() {
             </div>
           </div>
 
-          {/* Center: The 6 Core Executive Aerospace Pillars (Segmented Controller) */}
+          {/* Center: Wedge 1 Flagship + Enterprise Modules Navigation */}
           <nav className="flight-tools-capsule" aria-label="Aerospace Pillars Deck">
             <button
-              onClick={() => setActiveNavMode("SOVEREIGN_MISSION_CONTROL")}
-              className={`flight-tool-btn ${activeNavMode === "SOVEREIGN_MISSION_CONTROL" ? "active" : ""}`}
-              title="ISRO Project NETRA Orbital Conjunctions, AAI National Airspace Flow, BlazeWatch MHA Crisis Radar"
+              onClick={() => setActiveNavMode("VIRTUAL_WIND_TUNNEL")}
+              className={`flight-tool-btn ${activeNavMode === "VIRTUAL_WIND_TUNNEL" ? "active" : ""}`}
+              title="Flagship AeroForge Flight Compiler: CAD/Airfoil -> 6-DOF Stability -> PX4 / JSBSim / DATCOM / OpenFOAM .ZIP"
             >
-              <Globe size={13} color={activeNavMode === "SOVEREIGN_MISSION_CONTROL" ? "#38bdf8" : "#94a3b8"} />
-              <span className="flight-tool-label">Mission Control</span>
-            </button>
-
-            <button
-              onClick={() => setActiveNavMode("AEROCRAFT_STUDIO")}
-              className={`flight-tool-btn ${activeNavMode === "AEROCRAFT_STUDIO" ? "active" : ""}`}
-              title="AASI-Craft: Clean-Room Reverse-Engineering, 4-Step Loop (Study->Build->Check->Ready), ASME V&V 20 & ASTM F3269-21 RTA"
-            >
-              <Cpu size={13} color={activeNavMode === "AEROCRAFT_STUDIO" ? "#38bdf8" : "#94a3b8"} />
-              <span className="flight-tool-label">AeroCraft Studio</span>
+              <Wind size={13} color={activeNavMode === "VIRTUAL_WIND_TUNNEL" ? "#0284c7" : "#94a3b8"} />
+              <span className="flight-tool-label">Flight Compiler &amp; Tunnel</span>
             </button>
 
             <button
@@ -955,21 +946,30 @@ export default function AASIApp() {
             </button>
 
             <button
-              onClick={() => setActiveNavMode("VIRTUAL_WIND_TUNNEL")}
-              className={`flight-tool-btn ${activeNavMode === "VIRTUAL_WIND_TUNNEL" ? "active" : ""}`}
-              title="Turnkey 3D Virtual Wind Tunnel, CFD Mesh Deformations, Aerodynamic Polars"
+              onClick={() => setActiveNavMode("AEROCRAFT_STUDIO")}
+              className={`flight-tool-btn ${activeNavMode === "AEROCRAFT_STUDIO" ? "active" : ""}`}
+              title="AASI-Craft: Clean-Room Reverse-Engineering, 4-Step Loop (Study->Build->Check->Ready), ASME V&V 20"
             >
-              <Wind size={13} color={activeNavMode === "VIRTUAL_WIND_TUNNEL" ? "#38bdf8" : "#94a3b8"} />
-              <span className="flight-tool-label">3D Wind Tunnel</span>
+              <Cpu size={13} color={activeNavMode === "AEROCRAFT_STUDIO" ? "#38bdf8" : "#94a3b8"} />
+              <span className="flight-tool-label">AeroCraft</span>
             </button>
 
             <button
               onClick={() => setActiveNavMode("DIGITAL_TWIN")}
               className={`flight-tool-btn ${activeNavMode === "DIGITAL_TWIN" ? "active" : ""}`}
-              title="6-DOF SpaDeX Rendezvous & Docking, Chandrayaan-4 Lunar Lander, Aircraft Flight Dynamics"
+              title="Enterprise Space & GNC Digital Twin (SpaDeX, Chandrayaan-4, 6-DOF Dynamics)"
             >
               <Rocket size={13} color={activeNavMode === "DIGITAL_TWIN" ? "#10b981" : "#94a3b8"} />
-              <span className="flight-tool-label">Digital Twin &amp; GNC</span>
+              <span className="flight-tool-label">Space &amp; GNC</span>
+            </button>
+
+            <button
+              onClick={() => setActiveNavMode("SOVEREIGN_MISSION_CONTROL")}
+              className={`flight-tool-btn ${activeNavMode === "SOVEREIGN_MISSION_CONTROL" ? "active" : ""}`}
+              title="Enterprise Defense & Airspace Module (NETRA SSA, AAI C-ATFM, RTA)"
+            >
+              <Globe size={13} color={activeNavMode === "SOVEREIGN_MISSION_CONTROL" ? "#38bdf8" : "#94a3b8"} />
+              <span className="flight-tool-label">Enterprise Ops</span>
             </button>
 
             <button
@@ -2438,35 +2438,38 @@ export default function AASIApp() {
               <span style={{ fontSize: "0.58rem", background: "#10b981", color: "#fff", padding: "1px 4px", borderRadius: "3px", fontWeight: 700 }}>AI</span>
             </button>
 
-            {/* User Clearance Badge */}
+            {/* Plans & Self-Serve Billing Trigger */}
+            <button
+              onClick={() => setPricingModalOpen(true)}
+              className="flight-action-btn"
+              title="Upgrade to Pro Aerodynamicist or Team Cloud CFD"
+              style={{
+                borderColor: "rgba(217, 119, 6, 0.4)",
+                background: "rgba(254, 243, 199, 0.7)",
+                color: "#92400e",
+                fontWeight: 700,
+              }}
+            >
+              <CreditCard size={12} color="#d97706" />
+              <span className="flight-tool-label">
+                {activePlanId === "free" ? "Upgrade Pro" : `${activePlanId.toUpperCase()}`}
+              </span>
+            </button>
+
+            {/* User Clearance / Auth Modal */}
             <button
               onClick={() => setAuthModalOpen(true)}
               className="flight-action-btn"
               style={{
-                borderColor: authUser ? "rgba(16, 185, 129, 0.3)" : "rgba(255, 255, 255, 0.08)",
-                background: authUser ? "rgba(16, 185, 129, 0.08)" : "rgba(18, 26, 44, 0.6)",
+                borderColor: authUser ? "rgba(16, 185, 129, 0.3)" : "rgba(148, 163, 184, 0.3)",
+                background: authUser ? "rgba(16, 185, 129, 0.08)" : "rgba(241, 245, 249, 0.9)",
               }}
-              title="Manage authentication session and team clearance"
+              title="Manage authentication session and organization workspace"
             >
-              <UserIcon size={12} color={authUser ? "#10b981" : "#94a3b8"} />
-              <span style={{ fontSize: "0.72rem", color: authUser ? "#10b981" : "#cbd5e1", fontWeight: 600 }}>
+              <UserIcon size={12} color={authUser ? "#059669" : "#475569"} />
+              <span style={{ fontSize: "0.72rem", color: authUser ? "#059669" : "#334155", fontWeight: 600 }}>
                 {authUser ? authUser.username : "Sign In"}
               </span>
-              {authUser && (
-                <span
-                  style={{
-                    fontSize: "0.58rem",
-                    padding: "1px 4px",
-                    borderRadius: "3px",
-                    background: "rgba(56, 189, 248, 0.2)",
-                    color: "#38bdf8",
-                    fontFamily: "var(--font-mono)",
-                    fontWeight: 700,
-                  }}
-                >
-                  CLEARED
-                </span>
-              )}
             </button>
           </div>
         </header>
@@ -2504,7 +2507,15 @@ export default function AASIApp() {
               onOpenMissionPlanner={() => setActiveNavMode("ISRO_NASA_MISSION")}
             />
           ) : activeNavMode === "VIRTUAL_WIND_TUNNEL" ? (
-            <VirtualWindTunnelStudio apiBase={API_BASE} />
+            <VirtualWindTunnelStudio
+              apiBase={API_BASE}
+              onOpenPricing={() => setPricingModalOpen(true)}
+              onAskCopilot={(q) => {
+                setCopilotExternalPrompt(q);
+                setChatOpen(true);
+              }}
+              onTelemetryUpdate={setActiveWingTelemetry}
+            />
           ) : activeNavMode === "ISRO_NASA_MISSION" ? (
             <IsroNasaMissionStudio apiBase={API_BASE} />
           ) : activeNavMode === "GOVERNOR_HARNESS" ? (
@@ -2570,6 +2581,7 @@ export default function AASIApp() {
         isOpen={chatOpen}
         onClose={() => setChatOpen(false)}
         activeNavMode={activeNavMode}
+        activeWingTelemetry={activeWingTelemetry}
         externalPrompt={copilotExternalPrompt}
         onClearExternalPrompt={() => setCopilotExternalPrompt(null)}
         onLaunchStage={handleLaunchStageFromHub}
@@ -2577,6 +2589,20 @@ export default function AASIApp() {
         onOpenEpochHub={() => setEpochHubOpen(true)}
         onOpenCommandPalette={() => setCommandPaletteOpen(true)}
         apiBase={API_BASE}
+      />
+
+      {/* ─── Self-Serve Pricing & Stripe Billing Modal ─── */}
+      <PricingBillingModal
+        isOpen={pricingModalOpen}
+        onClose={() => setPricingModalOpen(false)}
+        apiBase={API_BASE}
+        orgId={authUser?.org_id || "ORG-DEFAULT"}
+        onPlanActivated={(plan) => {
+          setActivePlanId(plan);
+          try {
+            localStorage.setItem("aasi_active_plan", plan);
+          } catch {}
+        }}
       />
 
       {/* ─── Persistent Floating AI Copilot Trigger ─── */}

@@ -25,7 +25,7 @@ FROM python:3.12-slim AS runtime
 LABEL maintainer="AASI Engineering <engineering@projectpolaris.in>"
 LABEL org.opencontainers.image.title="AASI Backend"
 LABEL org.opencontainers.image.description="Autonomous Aerospace Scientific Intelligence — Physics Engine & API"
-LABEL org.opencontainers.image.version="1.0.0"
+LABEL org.opencontainers.image.version="2.0.0"
 LABEL org.opencontainers.image.vendor="Project Polaris"
 
 WORKDIR /app
@@ -45,9 +45,12 @@ RUN groupadd --gid 1001 aasi \
 COPY --from=deps /usr/local/lib/python3.12/site-packages /usr/local/lib/python3.12/site-packages
 COPY --from=deps /usr/local/bin /usr/local/bin
 
-# Copy application code
+# Copy application code & aasi-aero-fno physics package
 COPY backend/ /app/backend/
+COPY aasi-aero-fno/ /app/aasi-aero-fno/
 COPY data/ /app/data/
+
+RUN pip install --no-cache-dir --no-deps -e /app/aasi-aero-fno
 
 # Create storage directories with proper ownership
 RUN mkdir -p /app/data/storage /app/data/exports /app/logs \

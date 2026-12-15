@@ -88,13 +88,16 @@ export default function NeuralLyapunovStudio({
   const [statusNotice, setStatusNotice] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const clipId = useId();
 
-  // Load presets
+  // Load presets only when studio opens
   useEffect(() => {
-    fetchPresets();
-  }, [apiBase]);
+    if (isOpen) {
+      fetchPresets();
+    }
+  }, [isOpen, apiBase]);
 
   const fetchPresets = async () => {
     try {
+      if (!apiBase) throw new Error("Offline preview mode");
       const res = await fetch(`${apiBase}/api/lyapunov/presets`);
       if (res.ok) {
         const data = await res.json();

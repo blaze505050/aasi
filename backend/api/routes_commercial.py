@@ -244,7 +244,11 @@ async def upgrade_organization_plan(org_id: str, request: UpgradePlanRequest) ->
 
 
 @router.post("/organizations/{org_id}/checkout-session", summary="Create Stripe Checkout Session")
-async def create_checkout_session(org_id: str, request: CreateCheckoutRequest) -> Dict[str, Any]:
+async def create_checkout_session(
+    org_id: str,
+    request: CreateCheckoutRequest,
+    raw_request: Request,
+) -> Dict[str, Any]:
     """
     Creates a Stripe Checkout Session for subscription payment.
     Falls back gracefully to simulated sandbox checkout if STRIPE_SECRET_KEY is not configured.
@@ -258,17 +262,18 @@ async def create_checkout_session(org_id: str, request: CreateCheckoutRequest) -
 
     plan = DEFAULT_PLANS[request.plan_id]
     stripe_key = os.getenv("STRIPE_SECRET_KEY")
+    origin = (raw_request.headers.get("origin") or os.getenv("AASI_FRONTEND_URL") or "http://localhost:3000").rstrip("/")
 
     plan_pricing = {
-        "professional": {"amount": 29900, "name": "AASI Professional Aerodynamicist Seat"},
-        "team": {"amount": 99900, "name": "AASI Team Multi-Seat Aerodynamics License"},
+        "professional": {"amount": 19900, "name": "AASI Pro Aerodynamicist Seat"},
+        "team": {"amount": 99900, "name": "AASI Team Cloud CFD License"},
     }
 
     if stripe_key:
         try:
             import stripe
             stripe.api_key = stripe_key
-            pricing = plan_pricing.get(request.plan_id, {"amount": 29900, "name": f"AASI {plan.name} Plan"})
+            pricing = plan_pricing.get(request.plan_id, {"amount": 19900, "name": f"AASI {plan.name} Plan"})
 
             session = stripe.checkout.Session.create(
                 payment_method_types=["card"],
@@ -286,8 +291,8 @@ async def create_checkout_session(org_id: str, request: CreateCheckoutRequest) -
                 }],
                 mode="subscription",
                 metadata={"org_id": org_id, "plan_id": request.plan_id},
-                success_url=request.success_url or "http://localhost:3000/?session_id={CHECKOUT_SESSION_ID}&checkout_status=success",
-                cancel_url=request.cancel_url or "http://localhost:3000/?checkout_status=cancelled",
+                success_url=request.success_url or f"{origin}/?session_id={{CHECKOUT_SESSION_ID}}&checkout_status=success",
+                cancel_url=request.cancel_url or f"{origin}/?checkout_status=cancelled",
             )
             return {
                 "checkout_url": session.url,
@@ -295,18 +300,17 @@ async def create_checkout_session(org_id: str, request: CreateCheckoutRequest) -
                 "mode": "live_stripe",
                 "plan": plan.model_dump(),
             }
-        except Exception as e:
-            # Fall back to sandbox if stripe call failed
+        except Exception:
             pass
 
     # Sandbox / Local Evaluation Mode
     simulated_session_id = f"cs_test_{secrets.token_hex(12)}"
     return {
-        "checkout_url": f"http://localhost:3000/?checkout_status=sandbox_ready&session_id={simulated_session_id}&org_id={org_id}&plan_id={request.plan_id}",
+        "checkout_url": f"{origin}/?checkout_status=sandbox_ready&session_id={simulated_session_id}&org_id={org_id}&plan_id={request.plan_id}",
         "session_id": simulated_session_id,
         "mode": "sandbox",
         "plan": plan.model_dump(),
-        "notice": "Operating in local test sandbox. Set STRIPE_SECRET_KEY in environment for live billing.",
+        "notice": "Operating in sandbox mode. Set STRIPE_SECRET_KEY in environment for live billing.",
     }
 
 

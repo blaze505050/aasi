@@ -84,11 +84,14 @@ export default function RotatingDetonationStudio({
   const plotClipId = useId();
 
   useEffect(() => {
-    fetchPresets();
-  }, [apiBase]);
+    if (isOpen) {
+      fetchPresets();
+    }
+  }, [isOpen, apiBase]);
 
   const fetchPresets = async () => {
     try {
+      if (!apiBase) throw new Error("Offline preview mode");
       const res = await fetch(`${apiBase}/api/rde/presets`);
       if (res.ok) {
         const data = await res.json();

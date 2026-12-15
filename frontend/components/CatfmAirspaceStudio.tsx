@@ -103,11 +103,14 @@ export default function CatfmAirspaceStudio({
   const lonToX = (lon: number) => 40 + ((lon - 68.0) / 24.0) * 320;
 
   useEffect(() => {
-    fetchPresets();
-  }, [apiBase]);
+    if (isOpen) {
+      fetchPresets();
+    }
+  }, [isOpen, apiBase]);
 
   const fetchPresets = async () => {
     try {
+      if (!apiBase) throw new Error("Offline preview mode");
       const res = await fetch(`${apiBase}/api/catfm/presets`);
       if (res.ok) {
         const data = await res.json();

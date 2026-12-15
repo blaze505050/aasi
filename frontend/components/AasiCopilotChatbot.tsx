@@ -46,10 +46,27 @@ export interface ChatMessage {
   };
 }
 
+export interface ActiveWingContext {
+  airframeName: string;
+  nacaCode: string;
+  aspectRatio: number;
+  cruiseVelocityMs: number;
+  alphaDeg: number;
+  cl3d: number;
+  cd3d: number;
+  lOverD: number;
+  stallSpeedMs: number;
+  maxRangeKm: number;
+  maxEnduranceMin: number;
+  milF8785Rating: string;
+  staticMarginPct: number;
+}
+
 export interface AasiCopilotChatbotProps {
   isOpen: boolean;
   onClose: () => void;
   activeNavMode?: string;
+  activeWingTelemetry?: ActiveWingContext | null;
   externalPrompt?: string | null;
   onClearExternalPrompt?: () => void;
   onLaunchStage?: (stageNumber: number) => void;
@@ -278,7 +295,8 @@ function standardAtmosphere(altMeters: number) {
 // ─── Unified Aerospace Reasoning AI Engine (In-Web + Full Site Context) ───
 function runAerospaceReasoning(
   prompt: string,
-  activeNavMode?: string
+  activeNavMode?: string,
+  wingCtx?: ActiveWingContext | null
 ): {
   response: string;
   thinking: { steps: { title: string; detail: string }[]; totalTimeMs: number };
@@ -328,8 +346,57 @@ function runAerospaceReasoning(
 
   let responseBody = "";
 
-  // Case A: Orbital Mechanics / Rocket Delta-V Numerical & Conceptual Reasoning
+  // Case 0: Live Loaded Aircraft / Wing Advisor Analysis
   if (
+    wingCtx &&
+    (query.includes("analyze my") ||
+      query.includes("improve range") ||
+      query.includes("my wing") ||
+      query.includes("static margin") ||
+      query.includes(wingCtx.airframeName.toLowerCase()))
+  ) {
+    regime = "Live Vehicle Stability & Mission Engineering";
+    standards.push("MIL-F-8785C", "ASME V&V 20", "Hess-Smith 64-Panel");
+
+    steps.push({
+      title: `Inspecting Active Telemetry for ${wingCtx.airframeName}`,
+      detail: `NACA ${wingCtx.nacaCode}, AR=${wingCtx.aspectRatio}, U=${wingCtx.cruiseVelocityMs} m/s, CL=${wingCtx.cl3d}, L/D=${wingCtx.lOverD}, Static Margin=${wingCtx.staticMarginPct}%.`,
+    });
+    steps.push({
+      title: "Range & Flying Qualities Bottleneck Check",
+      detail: `Induced drag scales inversely with AR (1/(pi*e*AR)). Raising AR toward 12–14 and locking Static Margin inside 10–16% MAC boosts Breguet endurance while holding MIL-F-8785C Level 1.`,
+    });
+
+    computedMetrics.push(
+      { label: "Current L/D", value: String(wingCtx.lOverD) },
+      { label: "Static Margin", value: `${wingCtx.staticMarginPct}%` },
+      { label: "Range", value: `${wingCtx.maxRangeKm}`, unit: "km" },
+      { label: "Endurance", value: `${wingCtx.maxEnduranceMin}`, unit: "min" }
+    );
+
+    const stabilityNote = wingCtx.milF8785Rating.startsWith("LEVEL 1")
+      ? "Static margin and pitch damping satisfy **MIL-F-8785C Level 1** — safe for immediate PX4/ArduPlane SITL export."
+      : `Current handling is **${wingCtx.milF8785Rating}** (SM ${wingCtx.staticMarginPct}%). Shift CG forward toward 25–28% MAC or click **Auto-Optimize Level 1 & Range** in the left panel.`;
+
+    responseBody = `### Live Design Audit: **${wingCtx.airframeName}** (NACA ${wingCtx.nacaCode})
+
+- **Aerodynamic Efficiency:** $C_L = ${wingCtx.cl3d}$, $C_D = ${wingCtx.cd3d}$, **$L/D = ${wingCtx.lOverD}$** at $U = ${wingCtx.cruiseVelocityMs}\\,\\text{m/s}$, $\\alpha = ${wingCtx.alphaDeg}^\\circ$.
+- **Mission Envelope:** Stall speed **$V_s = ${wingCtx.stallSpeedMs}\\,\\text{m/s}$** $\\implies$ Max Range **${wingCtx.maxRangeKm} km** (**${wingCtx.maxEnduranceMin} min** endurance).
+- **Handling Qualities:** ${stabilityNote}
+
+**High-ROI Next Engineering Actions:**
+1. Switch to **6-DOF Stability & MIL-F-8785C** tab to inspect Short-Period and Dutch Roll damping ($\\zeta_{sp}, \\zeta_{dr}$).
+2. Click **Auto-Optimize Level 1 & Range** in the left sidebar to run the multi-parameter inverse solver across NACA camber + AR + CG.
+3. Click **Download Flight Bundle (.ZIP)** to generate flashable **PX4 \`.params\`**, **JSBSim \`.xml\`**, **DATCOM \`.dat\`**, and **OpenFOAM \`simpleFoam\`** files.`;
+
+    suggestedActions.push(
+      { label: "🌪️ View 3D Wind Tunnel", actionType: "nav", payload: "VIRTUAL_WIND_TUNNEL" },
+      { label: "📋 Check FAA Part 25 Limits", actionType: "stage", payload: 37 }
+    );
+  }
+
+  // Case A: Orbital Mechanics / Rocket Delta-V Numerical & Conceptual Reasoning
+  else if (
     query.includes("delta-v") ||
     query.includes("delta v") ||
     query.includes("deltav") ||
@@ -711,7 +778,8 @@ I am context-aware of your active workspace (**${currentWorkspace ? currentWorks
 export const AasiCopilotChatbot: React.FC<AasiCopilotChatbotProps> = ({
   isOpen,
   onClose,
-  activeNavMode = "SOVEREIGN_MISSION_CONTROL",
+  activeNavMode = "VIRTUAL_WIND_TUNNEL",
+  activeWingTelemetry = null,
   externalPrompt = null,
   onClearExternalPrompt,
   onLaunchStage,
@@ -813,7 +881,7 @@ export const AasiCopilotChatbot: React.FC<AasiCopilotChatbotProps> = ({
 
     // Primary / Fallback: High-Fidelity In-Web Aerospace Reasoning Engine
     setTimeout(() => {
-      const reasoningResult = runAerospaceReasoning(text, activeNavMode);
+      const reasoningResult = runAerospaceReasoning(text, activeNavMode, activeWingTelemetry);
       const modelLabel =
         selectedModel === "api"
           ? "AASI-DeepReasoning-Web (Backend/Ollama Offline Fallback)"

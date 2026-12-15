@@ -84,11 +84,14 @@ export default function PopperianDiscoveryStudio({
   const [statusNotice, setStatusNotice] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   useEffect(() => {
-    fetchPresets();
-  }, [apiBase]);
+    if (isOpen) {
+      fetchPresets();
+    }
+  }, [isOpen, apiBase]);
 
   const fetchPresets = async () => {
     try {
+      if (!apiBase) throw new Error("Offline preview mode");
       const res = await fetch(`${apiBase}/api/discovery/presets`);
       if (res.ok) {
         const data = await res.json();
